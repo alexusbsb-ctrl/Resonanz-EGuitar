@@ -1,33 +1,41 @@
-name: Build Resonanz E-Guitar (Windows VST3)
+name: Build VST3 (Windows x64)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-windows:
+  windows:
+    name: Windows / MSVC / VST3
     runs-on: windows-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Configure CMake
-        run: cmake -B build -A x64
+      - name: Configure CMake (Visual Studio 2022, x64)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build VST3 Release
-        run: cmake --build build --config Release --target ResonanzEGuitar_VST3 --parallel
+      - name: Build VST3 and Standalone
+        run: cmake --build build --config Release --target ResonanzEGuitar_VST3 ResonanzEGuitar_Standalone --parallel
 
-      - name: Package VST3 into ZIP
+      - name: Collect artifacts
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist
-          Copy-Item -Recurse "build/ResonanzEGuitar_artefacts/Release/VST3/Resonanz E-Guitar.vst3" -Destination "dist/"
-          Compress-Archive -Path "dist/*" -DestinationPath "Resonanz-EGuitar-Windows-VST3.zip" -Force
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Path "build/ResonanzEGuitar_artefacts/Release/VST3" -Filter "*.vst3" -Recurse | ForEach-Object { Copy-Item -Recurse -Force $_.FullName "dist/" }
+          Get-ChildItem -Path "build/ResonanzEGuitar_artefacts/Release/Standalone" -Filter "*.exe" -Recurse | ForEach-Object { Copy-Item -Force $_.FullName "dist/" }
+          Compress-Archive -Path "dist/*" -DestinationPath "ResonanzEGuitar-Windows-x64.zip" -Force
 
-      - name: Upload VST3 Artifact
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: Resonanz-EGuitar-Windows-VST3
-          path: Resonanz-EGuitar-Windows-VST3.zip
+          name: ResonanzEGuitar-Windows-x64
+          path: ResonanzEGuitar-Windows-x64.zip
+          if-no-files-found: error
