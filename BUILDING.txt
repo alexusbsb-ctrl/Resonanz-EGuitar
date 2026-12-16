@@ -1,0 +1,7 @@
+Build target: Windows x64 VST3 only
+Generator: Visual Studio 17 2022
+Configuration: Release
+CMake target: ResonanzEGuitar_VST3
+CI runner: windows-2022
+
+See README.md for prerequisites and commands.
