@@ -30,6 +30,10 @@ juce_add_plugin(ResonanzEGuitar
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+# JUCE 8 does not guarantee JuceHeader.h unless it is explicitly requested.
+# Generate it in the target build tree and expose it to plugin source files.
+juce_generate_juce_header(ResonanzEGuitar)
+
 target_sources(ResonanzEGuitar PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginProcessor.h

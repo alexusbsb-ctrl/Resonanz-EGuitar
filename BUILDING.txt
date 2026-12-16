@@ -5,3 +5,5 @@ CMake target: ResonanzEGuitar_VST3
 CI runner: windows-2022
 
 See README.md for prerequisites and commands.
+
+CMake explicitly generates JUCE 8 JuceHeader.h via juce_generate_juce_header(ResonanzEGuitar).
