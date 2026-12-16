@@ -16,7 +16,11 @@ namespace resonanz
     public:
         void prepare (double newSampleRate, int maxDelaySamples = 4096)
         {
-            sampleRate = newSampleRate;
+            // Keep all DSP dimensions valid even if a host supplies an unusual rate.
+            sampleRate = std::isfinite (newSampleRate)
+                           ? juce::jlimit (8000.0, 384000.0, newSampleRate)
+                           : 44100.0;
+            maxDelaySamples = juce::jmax (16, maxDelaySamples);
             line.assign ((size_t) maxDelaySamples, 0.0f);
             burst.assign ((size_t) maxDelaySamples, 0.0f);
             pickLine.assign (1024, 0.0f);
@@ -36,6 +40,15 @@ namespace resonanz
 
         void pluck (float frequency, float velocity, float decay, float pickPosition) noexcept
         {
+            // A few hosts probe/process a plug-in before the normal audio prepare
+            // callback. Never perform modulo/index operations on an unprepared line.
+            if (line.size() < 8 || burst.size() < line.size() || pickLine.size() < 8)
+                return;
+
+            if (! std::isfinite (frequency) || ! std::isfinite (velocity)
+                || ! std::isfinite (decay) || ! std::isfinite (pickPosition))
+                return;
+
             const auto maxDelay = (float) line.size() - 4.0f;
             delaySamples = juce::jlimit (4.0f, maxDelay, (float) sampleRate / juce::jmax (20.0f, frequency));
             pickDelay = juce::jlimit (1, 500, (int) std::round (delaySamples * juce::jlimit (0.08f, 0.5f, pickPosition)));
@@ -76,7 +89,7 @@ namespace resonanz
 
         float processSample() noexcept
         {
-            if (! active)
+            if (! active || line.size() < 8 || pickLine.size() < 8)
                 return 0.0f;
 
             const auto size = (int) line.size();

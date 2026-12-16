@@ -20,7 +20,9 @@ namespace resonanz
     public:
         void prepare (double newSampleRate) noexcept
         {
-            sampleRate = newSampleRate;
+            sampleRate = std::isfinite (newSampleRate)
+                           ? juce::jlimit (8000.0, 384000.0, newSampleRate)
+                           : 44100.0;
             attackCoefficient = 1.0f - std::exp (-1.0f / (0.002f * (float) sampleRate));
             releaseCoefficient = 1.0f - std::exp (-1.0f / (0.150f * (float) sampleRate));
             ceiling = juce::Decibels::decibelsToGain (-0.8f);

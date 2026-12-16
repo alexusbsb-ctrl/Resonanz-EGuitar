@@ -15,7 +15,9 @@ namespace resonanz
     public:
         void prepare (double newSampleRate)
         {
-            sampleRate = newSampleRate;
+            sampleRate = std::isfinite (newSampleRate)
+                           ? juce::jlimit (8000.0, 384000.0, newSampleRate)
+                           : 44100.0;
             lowCut.setHighPass (85.0f, 0.707f, sampleRate);
             harsh.setPeak (3300.0f, 1.4f, sampleRate, -3.0f);
             cabLow.setHighPass (78.0f, 0.707f, sampleRate);

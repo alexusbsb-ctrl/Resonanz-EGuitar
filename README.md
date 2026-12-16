@@ -88,3 +88,14 @@ e o executavel Standalone como artefato do GitHub Actions.
 
 Codigo do projeto sob MIT. JUCE tem licenca propria (GPLv3 ou comercial);
 verifique antes de distribuir binarios.
+
+
+## Diagnostico de carregamento em DAWs
+
+O DSP agora protege a linha de atraso contra chamadas de processamento antes de
+`prepareToPlay`, valida dimensoes dos buffers e limita taxas de amostragem a uma
+faixa suportada antes de calcular coeficientes. Isso reduz riscos de acesso fora
+dos limites e coeficientes invalidos durante a inicializacao do host.
+
+A validacao final ainda deve ser feita na DAW de destino: o carregamento VST3
+depende tambem do host, do sistema e do caminho de instalacao do plugin.
