@@ -79,6 +79,13 @@ ResonanzEGuitarAudioProcessor::ResonanzEGuitarAudioProcessor()
    parameters(*this, nullptr, "RESONANZ_STATE", createParameterLayout())
 {
     for (auto& v : voices) v.delay.resize(65536, 0.0f);
+    for (auto& pending : uiNoteVelocity) pending.store(0.0f, std::memory_order_relaxed);
+}
+
+void ResonanzEGuitarAudioProcessor::triggerNoteFromUI(int midiNote, float velocity) noexcept
+{
+    if (midiNote < 0 || midiNote >= (int)uiNoteVelocity.size()) return;
+    uiNoteVelocity[(size_t)midiNote].store(juce::jlimit(0.0f, 1.0f, velocity), std::memory_order_release);
 }
 
 float ResonanzEGuitarAudioProcessor::getParam(const char* id) const
@@ -160,6 +167,19 @@ void ResonanzEGuitarAudioProcessor::processBlock(juce::AudioBuffer<float>& buffe
         else if (msg.isNoteOff())
         {
             // Natural string decay is retained; note-off does not hard-gate a plucked string.
+        }
+    }
+
+    // Consume mouse-keyboard note requests without taking a lock on the audio thread.
+    for (int note = 0; note < (int)uiNoteVelocity.size(); ++note)
+    {
+        const float velocity = uiNoteVelocity[(size_t)note].exchange(0.0f, std::memory_order_acq_rel);
+        if (velocity > 0.0f)
+        {
+            StringVoice* chosen = nullptr;
+            for (auto& v : voices) if (!v.active) { chosen = &v; break; }
+            if (chosen == nullptr) chosen = &*std::min_element(voices.begin(), voices.end(), [](const auto& a, const auto& b){ return a.envelope < b.envelope; });
+            chosen->pluck(note, velocity, currentSampleRate, getParam("damping"), getParam("pick"));
         }
     }
 

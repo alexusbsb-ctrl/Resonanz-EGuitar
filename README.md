@@ -48,3 +48,10 @@ The Chorus and Reverb effects use JUCE DSP's `AudioBlock` plus
 variable because the processing context stores a reference to it. The DSP
 Reverb is prepared with the current sample rate and block size in
 `prepareToPlay()` and is invoked through `reverb.process(context)`.
+
+
+## Teclado virtual e controlador MIDI
+
+A interface inclui um teclado virtual de duas oitavas (C3-B4). Clique em uma tecla ou arraste o mouse entre teclas para disparar notas. O teclado virtual envia eventos internamente ao motor de Physical Modeling sem bloquear a thread de áudio.
+
+O plugin também recebe MIDI externo pelo host. Para tocar com um teclado controlador, conecte-o ao computador, habilite sua entrada MIDI na faixa/instrumento da DAW, arme a faixa ou habilite o monitoramento de entrada e selecione o Resonanz E-Guitar como instrumento. O MIDI recebido pela DAW é encaminhado ao plugin.

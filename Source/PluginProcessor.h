@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include <array>
+#include <atomic>
 #include <vector>
 
 class ResonanzEGuitarAudioProcessor final : public juce::AudioProcessor
@@ -30,6 +31,8 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
+    // Thread-safe note trigger used by the on-screen keyboard. MIDI from the host remains supported.
+    void triggerNoteFromUI(int midiNote, float velocity) noexcept;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:
@@ -61,6 +64,7 @@ private:
     float ampHighState = 0.0f;
     float limiterEnvelope = 0.0f;
     juce::Random random;
+    std::array<std::atomic<float>, 128> uiNoteVelocity {};
 
     float getParam(const char* id) const;
     void renderSample(float& left, float& right);

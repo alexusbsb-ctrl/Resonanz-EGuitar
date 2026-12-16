@@ -12,3 +12,9 @@ JUCE DSP API compatibility fix (8.0.6): Chorus and Reverb are processed with a
 named AudioBlock and ProcessContextReplacing object. The Reverb is prepared
 with the current ProcessSpec in prepareToPlay(). This avoids constructing a
 context from a temporary AudioBlock and uses juce::dsp::Reverb::process().
+
+
+INPUT NOTES
+- The plugin accepts MIDI input from the DAW (including external MIDI keyboard controllers).
+- The editor also provides a two-octave mouse-playable keyboard (C3-B4).
+- In your DAW, enable/arm the track's MIDI input and route the controller to Resonanz E-Guitar.
