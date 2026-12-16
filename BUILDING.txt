@@ -7,3 +7,8 @@ CI runner: windows-2022
 See README.md for prerequisites and commands.
 
 CMake explicitly generates JUCE 8 JuceHeader.h via juce_generate_juce_header(ResonanzEGuitar).
+
+JUCE DSP API compatibility fix (8.0.6): Chorus and Reverb are processed with a
+named AudioBlock and ProcessContextReplacing object. The Reverb is prepared
+with the current ProcessSpec in prepareToPlay(). This avoids constructing a
+context from a temporary AudioBlock and uses juce::dsp::Reverb::process().

@@ -89,6 +89,7 @@ void ResonanzEGuitarAudioProcessor::prepareToPlay(double sr, int samplesPerBlock
     currentSampleRate = juce::jlimit(22050.0, 192000.0, sr);
     for (auto& v : voices) v.reset();
     scratchBuffer.setSize(2, juce::jmax(1, samplesPerBlock), false, true, true);
+    reverb.prepare({currentSampleRate, (juce::uint32)samplesPerBlock, 2});
     reverb.reset();
     juce::dsp::Reverb::Parameters rp; rp.roomSize = 0.42f; rp.damping = 0.48f; rp.wetLevel = 0.25f; rp.dryLevel = 0.75f; rp.width = 1.0f; reverb.setParameters(rp);
     chorus.prepare({currentSampleRate, (juce::uint32)samplesPerBlock, 2});
@@ -175,18 +176,26 @@ void ResonanzEGuitarAudioProcessor::processBlock(juce::AudioBuffer<float>& buffe
         wetBuffer.setSample(0, i, l);
         wetBuffer.setSample(1, i, r);
     }
-    if (fx == 2)
+    if (fx == 2 || fx == 4)
     {
-        chorus.setMix(getParam("effectMix"));
-        chorus.process(juce::dsp::ProcessContextReplacing<float>(juce::dsp::AudioBlock<float>(wetBuffer)));
-    }
-    if (fx == 4)
-    {
-        auto rp = reverb.getParameters();
-        rp.wetLevel = 0.65f * getParam("effectMix");
-        rp.dryLevel = 1.0f - 0.45f * getParam("effectMix");
-        reverb.setParameters(rp);
-        reverb.processStereo(wetBuffer.getWritePointer(0), wetBuffer.getWritePointer(1), n);
+        // ProcessContextReplacing stores a reference to an lvalue AudioBlock.
+        // Keep the block alive for the complete DSP call (do not construct it inline).
+        auto wetBlock = juce::dsp::AudioBlock<float>(wetBuffer);
+        juce::dsp::ProcessContextReplacing<float> context(wetBlock);
+
+        if (fx == 2)
+        {
+            chorus.setMix(getParam("effectMix"));
+            chorus.process(context);
+        }
+        else
+        {
+            auto rp = reverb.getParameters();
+            rp.wetLevel = 0.65f * getParam("effectMix");
+            rp.dryLevel = 1.0f - 0.45f * getParam("effectMix");
+            reverb.setParameters(rp);
+            reverb.process(context);
+        }
     }
 
     for (int i = 0; i < n; ++i)
