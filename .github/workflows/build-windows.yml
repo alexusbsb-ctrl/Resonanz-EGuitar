@@ -17,14 +17,14 @@ jobs:
         run: cmake -B build -A x64
 
       - name: Build VST3 Release
-        run: cmake --build build --config Release --target ResonanzEGuitar_VST3
+        run: cmake --build build --config Release --target ResonanzEGuitar_VST3 --parallel
 
       - name: Package VST3 into ZIP
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist
           Copy-Item -Recurse "build/ResonanzEGuitar_artefacts/Release/VST3/Resonanz E-Guitar.vst3" -Destination "dist/"
-          Compress-Archive -Path "dist/*" -DestinationPath "Resonanz-EGuitar-Windows-VST3.zip"
+          Compress-Archive -Path "dist/*" -DestinationPath "Resonanz-EGuitar-Windows-VST3.zip" -Force
 
       - name: Upload VST3 Artifact
         uses: actions/upload-artifact@v4
