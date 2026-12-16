@@ -6,7 +6,7 @@ filtro em pente, e o pre-amp, a equalizacao e o gabinete sao modelos de DSP.
 
 - Fabricante: Resonanz Audio
 - Formato: VST3 + Standalone
-- Plataforma de build: Windows 10/11 x64 (CI: GitHub Actions, windows-latest)
+- Plataforma de build: Windows 10/11 x64 (CI: GitHub Actions, windows-2022)
 - Framework: JUCE 8.0.4 via FetchContent, C++17, CMake 3.22+
 
 ## Cadeia de sinal
@@ -60,19 +60,16 @@ proprio build copia para a pasta comum de VST3.
 ## CI: somente Windows
 
 O workflow em .github/workflows/build-windows.yml roda apenas em windows-2022,
-uma imagem fixa que ja traz o Visual Studio 2022 com a carga de trabalho C++.
-O configure usa o gerador Ninja e o ambiente do MSVC vem do passo
-msvc-dev-cmd, entao o build nao depende mais do gerador "Visual Studio 17
-2022" aparecer na imagem do runner - era essa a causa do erro
-"could not find any instance of Visual Studio".
+uma imagem fixa que inclui o Visual Studio 2022 e as ferramentas MSVC x64.
+O configure usa explicitamente o gerador "Visual Studio 17 2022" com arquitetura
+x64. Antes do configure, o workflow verifica a presenca do Visual Studio e das
+ferramentas C++; se estiverem ausentes, falha com uma mensagem objetiva.
 
 O pipeline empacota o .vst3 e o Standalone e publica o artefato
 ResonanzEGuitar-Windows-x64. Nao ha jobs para macOS ou Linux.
 
-Se quiser mesmo o gerador da IDE, troque o passo de configure por
-    cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-e o passo de build por
-    cmake --build build --config Release --target ResonanzEGuitar_VST3
+O build usa a configuracao Release do Visual Studio 2022 e publica o VST3
+e o executavel Standalone como artefato do GitHub Actions.
 
 ## Estrutura
 
