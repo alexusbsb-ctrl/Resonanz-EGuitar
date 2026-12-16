@@ -10,7 +10,11 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com
     GIT_TAG 8.0.4
 )
-FetchContent_MakeAvailable(JUCE)
+FetchContent_Declare(
+    JUCE
+    GIT_REPOSITORY https://github.com
+    GIT_TAG 8.0.4
+)
 
 juce_add_plugin(ResonanzEGuitar
     COMPANY_NAME "ResonanzAudio"
