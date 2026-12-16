@@ -1,0 +1,61 @@
+name: Build VST3 (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows / MSVC / VST3
+    # windows-2022 e fixo de proposito: a imagem windows-latest troca de versao
+    # do Windows com o tempo e o gerador "Visual Studio 17 2022" pode nao
+    # existir nela, o que quebra o configure. Com MSVC + Ninja o build nao
+    # depende de nenhum gerador de IDE.
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Conferir toolchain
+        shell: pwsh
+        run: |
+          cmake --version
+          $vswhere = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          } else {
+            Write-Warning "vswhere nao encontrado nesta imagem"
+          }
+
+      - name: Ambiente MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake (Ninja, Release)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3 e Standalone
+        run: cmake --build build --target ResonanzEGuitar_VST3 ResonanzEGuitar_Standalone --parallel
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Path "build" -Filter "*.vst3" -Recurse | Where-Object { $_.FullName -match "_artefacts" } | ForEach-Object { Copy-Item -Recurse -Force $_.FullName "dist/" }
+          Get-ChildItem -Path "build" -Filter "*.exe" -Recurse | Where-Object { $_.FullName -match "_artefacts" } | ForEach-Object { Copy-Item -Force $_.FullName "dist/" }
+          Compress-Archive -Path "dist/*" -DestinationPath "ResonanzEGuitar-Windows-x64.zip" -Force
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResonanzEGuitar-Windows-x64
+          path: ResonanzEGuitar-Windows-x64.zip
+          if-no-files-found: error
