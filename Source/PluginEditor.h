@@ -1,6 +1,8 @@
 #pragma once
 
 #include "PluginProcessor.h"
+// Keep audio-device declarations visible before JUCE audio-utils MIDI helpers.
+#include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <array>
 #include <memory>

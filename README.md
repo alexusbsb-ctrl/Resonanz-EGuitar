@@ -113,3 +113,8 @@ verifique antes de distribuir binarios.
 A interface do plugin possui painel escuro inspirado em equipamentos de guitarra e controles giratorios para Drive, Bass, Mid, Treble, Presence, Sustain, Pickup e Master. Na parte inferior ha um teclado MIDI virtual: clique nas teclas para tocar; tambem e possivel usar um controlador MIDI conectado a DAW. Os controles usam AudioProcessorValueTreeState e continuam disponiveis para automacao e salvamento de presets pela DAW.
 
 O plugin continua configurado como instrumento VST3 (sem entrada de audio obrigatoria), com entrada MIDI e saida de audio estereo.
+
+
+### Compilacao JUCE / MIDI
+
+O CMake vincula explicitamente `juce::juce_audio_devices` junto de `juce_audio_utils` e `juce_dsp`. Os headers de audio devices sao incluidos antes dos helpers MIDI de audio utils para garantir que as declaracoes de listeners MIDI estejam visiveis no MSVC.

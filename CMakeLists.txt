@@ -64,6 +64,8 @@ target_compile_definitions(ResonanzEGuitar PUBLIC
 
 target_link_libraries(ResonanzEGuitar
     PRIVATE
+        # MIDI device/listener declarations are required by JUCE MIDI utility headers.
+        juce::juce_audio_devices
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
