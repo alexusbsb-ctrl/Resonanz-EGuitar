@@ -53,11 +53,11 @@ jobs:
           if (-not (Test-Path $vst3Dir)) { throw "Pasta do VST3 nao encontrada: $vst3Dir" }
           $bundles = Get-ChildItem -Path $vst3Dir -Filter "*.vst3"
           if (-not $bundles) { throw "Nenhum bundle .vst3 em $vst3Dir" }
-          # Bundle sem o binario dentro e a causa classica de "a DAW fecha ao
-          # abrir o plugin": o build falha em silencio e o pacote sai quebrado.
+          # No Windows, o binario interno tem o mesmo nome-base do bundle,
+          # mas NAO recebe uma segunda extensao .vst3.
           foreach ($bundle in $bundles) {
-            $binary = Join-Path $bundle.FullName "Contents/x86_64-win/$($bundle.BaseName).vst3"
-            if (-not (Test-Path $binary)) { throw "Bundle sem o binario: $binary" }
+            $binary = Join-Path $bundle.FullName "Contents/x86_64-win/$($bundle.BaseName)"
+            if (-not (Test-Path -Path $binary -PathType Leaf)) { throw "Binario VST3 ausente ou invalido: $binary" }
           }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           foreach ($bundle in $bundles) { Copy-Item -Recurse -Force $bundle.FullName "dist/" }
