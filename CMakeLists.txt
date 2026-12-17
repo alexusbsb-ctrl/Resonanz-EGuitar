@@ -48,10 +48,11 @@ juce_add_plugin(ResonanzEGuitar
     FORMATS                   VST3
     PRODUCT_NAME              "Resonanz e-Guitar")
 
-# Sem editor customizado. O plugin usa o editor padrao do JUCE: era a janela
-# desenhada a mao que derrubava a DAW no momento em que o plugin era aberto.
+# Interface customizada Resonanz + teclado MIDI virtual (mouse).
 target_sources(ResonanzEGuitar PRIVATE
-    Source/PluginProcessor.cpp)
+    Source/PluginProcessor.cpp
+    Source/PluginEditor.cpp
+    Source/PluginEditor.h)
 
 target_compile_definitions(ResonanzEGuitar PUBLIC
     JUCE_WEB_BROWSER=0
