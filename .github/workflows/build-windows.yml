@@ -35,16 +35,16 @@ jobs:
           path: build/_deps
           key: juce-8.0.4-windows
 
-      - name: Ambiente MSVC x64
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      - name: Configure CMake (Ninja, Release)
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_UPDATES_DISCONNECTED=ON
+      # Gerador da IDE, nao Ninja: a imagem windows-2022 traz o VS 2022 com a
+      # carga de trabalho C++ e o proprio gerador inicializa o MSVC. Com Ninja o
+      # configure depende de o ambiente do compilador estar completo naquele
+      # passo; quando ele nao estava, o CMake parava com
+      # "Missing variable is: CMAKE_C_COMPILE_OBJECT".
+      - name: Configure CMake (Visual Studio 17 2022, x64)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DFETCHCONTENT_UPDATES_DISCONNECTED=ON
 
       - name: Build VST3
-        run: cmake --build build --target ResonanzEGuitar_VST3 --parallel
+        run: cmake --build build --config Release --target ResonanzEGuitar_VST3 --parallel
 
       - name: Empacotar VST3
         shell: pwsh
