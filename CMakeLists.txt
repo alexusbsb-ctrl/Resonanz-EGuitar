@@ -38,17 +38,20 @@ juce_add_plugin(ResonanzEGuitar
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD   ${RESONANZ_COPY_PLUGIN}
     PLUGIN_MANUFACTURER_CODE  Rsnz
-    PLUGIN_CODE               Regt
-    # Instrumento: o Reaper (e qualquer DAW) lista o plugin na pasta de
-    # instrumentos virtuais, e nao na de efeitos.
-    VST3_CATEGORIES           Instrument|Synth
+    # ID novo de proposito: com o codigo antigo (Regt) a DAW reaproveitava a
+    # classificacao guardada em cache e continuava listando o plugin como
+    # efeito. Com um ID novo ela registra o plugin do zero.
+    PLUGIN_CODE               Rg2t
+    # Instrumento: a DAW lista o plugin na pasta de instrumentos virtuais.
+    VST3_CATEGORIES           "Instrument|Synth"
     # Somente VST3: sem Standalone, sem AU e sem VST2.
     FORMATS                   VST3
     PRODUCT_NAME              "Resonanz e-Guitar")
 
+# Sem editor customizado. O plugin usa o editor padrao do JUCE: era a janela
+# desenhada a mao que derrubava a DAW no momento em que o plugin era aberto.
 target_sources(ResonanzEGuitar PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
+    Source/PluginProcessor.cpp)
 
 target_compile_definitions(ResonanzEGuitar PUBLIC
     JUCE_WEB_BROWSER=0

@@ -61,7 +61,12 @@ em CI essa copia falha por falta de permissao).
 No Reaper o plugin aparece na lista de instrumentos virtuais (VST3i). Para
 tocar, use Track > Insert virtual instrument on new track e escolha
 "Resonanz e-Guitar": ele nao tem entrada de audio, apenas saida estéreo, e as
-notas vem do teclado da janela, do controlador MIDI ou dos botoes das cordas.
+notas vem do controlador MIDI ou do teclado virtual do Reaper
+(View > Virtual MIDI keyboard).
+
+A interface do plugin e o editor padrao do JUCE: ele lista os oito controles
+(ganho, graves, medios, agudos, presenca, sustento, captador e volume). O
+editor desenhado a mao ficou apenas na pagina web, que nao depende do host.
 
 ## CI: somente Windows
 
@@ -89,10 +94,8 @@ e no build dispense o --config:
 ## Estrutura
 
     CMakeLists.txt
-    Source/PluginProcessor.h        processador, parametros, fila de eventos
+    Source/PluginProcessor.h        processador e parametros
     Source/PluginProcessor.cpp      processBlock e montagem do grafo
-    Source/PluginEditor.h           editor
-    Source/PluginEditor.cpp         UI com knobs, cordas e telemetria
     Source/dsp/Biquad.h             filtros RBJ
     Source/dsp/StringVoice.h        corda por guia de onda + StringBank
     Source/dsp/AmpStage.h           pre-amp, EQ e gabinete
