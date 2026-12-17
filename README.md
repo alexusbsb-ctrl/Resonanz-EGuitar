@@ -5,7 +5,7 @@ Sem samples de guitarra: cada corda e uma guia de onda digital, o captador e um
 filtro em pente, e o pre-amp, a equalizacao e o gabinete sao modelos de DSP.
 
 - Fabricante: Resonanz Audio
-- Formato: VST3 + Standalone
+- Formato: VST3 (sem Standalone)
 - Plataforma de build: Windows 10/11 x64 (CI: GitHub Actions, windows-latest)
 - Framework: JUCE 8.0.4 via FetchContent, C++17, CMake 3.22+
 
@@ -54,8 +54,9 @@ para
 
     C:\Program Files\Common Files\VST3
 
-Depois reescaneie os plugins no seu DAW. Com COPY_PLUGIN_AFTER_BUILD ligado, o
-proprio build copia para a pasta comum de VST3.
+Depois reescaneie os plugins no seu DAW. Para o build copiar sozinho para a
+pasta comum, configure com -DRESONANZ_COPY_PLUGIN=ON (desligado por padrao:
+em CI essa copia falha por falta de permissao).
 
 ## CI: somente Windows
 
@@ -66,8 +67,12 @@ msvc-dev-cmd, entao o build nao depende mais do gerador "Visual Studio 17
 2022" aparecer na imagem do runner - era essa a causa do erro
 "could not find any instance of Visual Studio".
 
-O pipeline empacota o .vst3 e o Standalone e publica o artefato
-ResonanzEGuitar-Windows-x64. Nao ha jobs para macOS ou Linux.
+O pipeline compila apenas o alvo ResonanzEGuitar_VST3, confere se o bundle
+.vst3 foi realmente gerado e publica o artefato
+ResonanzEGuitar-VST3-Windows-x64. Standalone e juceaide.exe ficam fora do
+pacote. O clone do JUCE fica em cache entre execucoes (build/_deps) e o
+configure roda com FETCHCONTENT_UPDATES_DISCONNECTED, entao o build nao depende
+de rede para revalidar o JUCE. Nao ha jobs para macOS ou Linux.
 
 Se quiser mesmo o gerador da IDE, troque o passo de configure por
     cmake -S . -B build -G "Visual Studio 17 2022" -A x64
