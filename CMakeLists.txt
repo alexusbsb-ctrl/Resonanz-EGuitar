@@ -31,7 +31,7 @@ FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(ResonanzEGuitar
     COMPANY_NAME              "Resonanz Audio"
-    IS_SYNTH                  FALSE
+    IS_SYNTH                  TRUE
     NEEDS_MIDI_INPUT          TRUE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
@@ -39,7 +39,9 @@ juce_add_plugin(ResonanzEGuitar
     COPY_PLUGIN_AFTER_BUILD   ${RESONANZ_COPY_PLUGIN}
     PLUGIN_MANUFACTURER_CODE  Rsnz
     PLUGIN_CODE               Regt
-    VST3_CATEGORIES           Fx
+    # Instrumento: o Reaper (e qualquer DAW) lista o plugin na pasta de
+    # instrumentos virtuais, e nao na de efeitos.
+    VST3_CATEGORIES           Instrument|Synth
     # Somente VST3: sem Standalone, sem AU e sem VST2.
     FORMATS                   VST3
     PRODUCT_NAME              "Resonanz e-Guitar")

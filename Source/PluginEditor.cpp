@@ -11,7 +11,9 @@ namespace
 ResonanzEGuitarEditor::ResonanzEGuitarEditor (ResonanzEGuitarProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
-    setSize (860, 520);
+    // setSize dispara resized() imediatamente. Ele so pode ser chamado no fim
+    // do construtor: aqui os knobs e os botoes das cordas ainda sao ponteiros
+    // nulos, e o resized() derrubava a DAW ao abrir a janela do plugin.
     setResizable (false, false);
 
     knobSpecs = {{ { "drive", "GANHO" }, { "bass", "GRAVES" }, { "mid", "MEDIOS" }, { "treble", "AGUDOS" },
@@ -77,6 +79,9 @@ ResonanzEGuitarEditor::ResonanzEGuitarEditor (ResonanzEGuitarProcessor& p)
     addAndMakeVisible (statusLabel);
 
     startTimerHz (20);
+
+    // Agora que todos os controles existem, o resized() pode rodar em seguranca.
+    setSize (860, 520);
 }
 
 ResonanzEGuitarEditor::~ResonanzEGuitarEditor() = default;

@@ -32,8 +32,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ResonanzEGuitarProcessor::cr
 }
 
 ResonanzEGuitarProcessor::ResonanzEGuitarProcessor()
+    // Instrumento: nenhuma entrada de audio, apenas saida. E isso que faz a DAW
+    // tratar o plugin como instrumento virtual.
     : AudioProcessor (BusesProperties()
-                          .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "RESONANZ", createParameterLayout())
 {
@@ -67,16 +68,11 @@ void ResonanzEGuitarProcessor::releaseResources()
 
 bool ResonanzEGuitarProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-    const auto output = layouts.getMainOutputChannelSet();
-    const auto input = layouts.getMainInputChannelSet();
-
-    if (output != juce::AudioChannelSet::mono() && output != juce::AudioChannelSet::stereo())
+    if (! layouts.getMainInputChannelSet().isDisabled())
         return false;
 
-    if (input.isDisabled())
-        return true;
-
-    return input == juce::AudioChannelSet::mono() || input == juce::AudioChannelSet::stereo();
+    const auto output = layouts.getMainOutputChannelSet();
+    return output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo();
 }
 
 void ResonanzEGuitarProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -143,26 +139,14 @@ void ResonanzEGuitarProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     for (int i = 0; i < numSamples; ++i)
         mono[i] = strings.renderNextSample();
 
-    // 4. entrada de audio opcional (guitarra plugada na interface)
-    if (getTotalNumInputChannels() > 0)
-    {
-        for (int channel = 0; channel < juce::jmin (2, numChannels); ++channel)
-        {
-            const auto* input = buffer.getReadPointer (channel);
-
-            for (int i = 0; i < numSamples; ++i)
-                mono[i] += input[i] * 0.5f;
-        }
-    }
-
-    // 5. pre-amp, equalizacao e gabinete
+    // 4. pre-amp, equalizacao e gabinete
     for (int i = 0; i < numSamples; ++i)
         mono[i] = amp.processSample (mono[i]);
 
     for (int channel = 0; channel < numChannels; ++channel)
         buffer.copyFrom (channel, 0, mono, numSamples);
 
-    // 6. ULTIMO estagio: limiter/clipper + protecao contra denormais e NaN
+    // 5. ULTIMO estagio: limiter/clipper + protecao contra denormais e NaN
     safety.processInPlace (buffer, numSamples);
 }
 

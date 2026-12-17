@@ -16,9 +16,11 @@ namespace resonanz
     public:
         void prepare (double newSampleRate, int maxDelaySamples = 4096)
         {
-            sampleRate = newSampleRate;
-            line.assign ((size_t) maxDelaySamples, 0.0f);
-            burst.assign ((size_t) maxDelaySamples, 0.0f);
+            sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+
+            const auto size = (size_t) juce::jmax (64, maxDelaySamples);
+            line.assign (size, 0.0f);
+            burst.assign (size, 0.0f);
             pickLine.assign (1024, 0.0f);
             reset();
         }
@@ -36,9 +38,15 @@ namespace resonanz
 
         void pluck (float frequency, float velocity, float decay, float pickPosition) noexcept
         {
+            // Sem buffer alocado (a DAW tocou antes de prepareToPlay) nao ha o
+            // que excitar: sair aqui evita a divisao por zero no fim do metodo.
+            if (line.size() < 16 || pickLine.size() < 16)
+                return;
+
             const auto maxDelay = (float) line.size() - 4.0f;
             delaySamples = juce::jlimit (4.0f, maxDelay, (float) sampleRate / juce::jmax (20.0f, frequency));
-            pickDelay = juce::jlimit (1, 500, (int) std::round (delaySamples * juce::jlimit (0.08f, 0.5f, pickPosition)));
+            pickDelay = juce::jlimit (1, (int) pickLine.size() - 1,
+                                      (int) std::round (delaySamples * juce::jlimit (0.08f, 0.5f, pickPosition)));
             loopGain = juce::jlimit (0.985f, 0.99985f, 0.995f + 0.0048f * decay);
             damping = juce::jlimit (0.05f, 0.6f, 0.38f - 0.22f * decay);
 

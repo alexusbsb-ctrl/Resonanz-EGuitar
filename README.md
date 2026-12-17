@@ -5,8 +5,8 @@ Sem samples de guitarra: cada corda e uma guia de onda digital, o captador e um
 filtro em pente, e o pre-amp, a equalizacao e o gabinete sao modelos de DSP.
 
 - Fabricante: Resonanz Audio
-- Formato: VST3 (sem Standalone)
-- Plataforma de build: Windows 10/11 x64 (CI: GitHub Actions, windows-latest)
+- Formato: VST3 instrumento (VST3i), sem Standalone
+- Plataforma de build: Windows 10/11 x64 (CI: GitHub Actions, windows-2022)
 - Framework: JUCE 8.0.4 via FetchContent, C++17, CMake 3.22+
 
 ## Cadeia de sinal
@@ -57,6 +57,11 @@ para
 Depois reescaneie os plugins no seu DAW. Para o build copiar sozinho para a
 pasta comum, configure com -DRESONANZ_COPY_PLUGIN=ON (desligado por padrao:
 em CI essa copia falha por falta de permissao).
+
+No Reaper o plugin aparece na lista de instrumentos virtuais (VST3i). Para
+tocar, use Track > Insert virtual instrument on new track e escolha
+"Resonanz e-Guitar": ele nao tem entrada de audio, apenas saida estéreo, e as
+notas vem do teclado da janela, do controlador MIDI ou dos botoes das cordas.
 
 ## CI: somente Windows
 
