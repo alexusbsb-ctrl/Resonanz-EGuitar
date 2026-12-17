@@ -62,10 +62,11 @@ em CI essa copia falha por falta de permissao).
 
 O workflow em .github/workflows/build-windows.yml roda apenas em windows-2022,
 uma imagem fixa que ja traz o Visual Studio 2022 com a carga de trabalho C++.
-O configure usa o gerador Ninja e o ambiente do MSVC vem do passo
-msvc-dev-cmd, entao o build nao depende mais do gerador "Visual Studio 17
-2022" aparecer na imagem do runner - era essa a causa do erro
-"could not find any instance of Visual Studio".
+O configure usa o gerador "Visual Studio 17 2022" (-A x64): a imagem fixa ja
+traz o VS 2022 com a carga de trabalho C++ e o proprio gerador inicializa o
+MSVC. Antes o configure usava Ninja e falhava com "Missing variable is:
+CMAKE_C_COMPILE_OBJECT" quando o ambiente do compilador nao estava completo
+naquele passo.
 
 O pipeline compila apenas o alvo ResonanzEGuitar_VST3, confere se o bundle
 .vst3 foi realmente gerado e publica o artefato
@@ -74,10 +75,11 @@ pacote. O clone do JUCE fica em cache entre execucoes (build/_deps) e o
 configure roda com FETCHCONTENT_UPDATES_DISCONNECTED, entao o build nao depende
 de rede para revalidar o JUCE. Nao ha jobs para macOS ou Linux.
 
-Se quiser mesmo o gerador da IDE, troque o passo de configure por
-    cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-e o passo de build por
-    cmake --build build --config Release --target ResonanzEGuitar_VST3
+Se preferir Ninja, prepare o ambiente do compilador antes do configure (por
+exemplo com ilammy/msvc-dev-cmd), use
+    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+e no build dispense o --config:
+    cmake --build build --target ResonanzEGuitar_VST3 --parallel
 
 ## Estrutura
 
