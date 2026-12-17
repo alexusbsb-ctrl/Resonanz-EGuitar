@@ -8,6 +8,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     name: Windows / MSVC / VST3
@@ -16,23 +19,21 @@ jobs:
     # existir nela, o que quebra o configure. Com MSVC + Ninja o build nao
     # depende de nenhum gerador de IDE.
     runs-on: windows-2022
+    # Teto de tempo: se o clone do JUCE travar, o job falha com mensagem clara
+    # em vez de ficar pendurado.
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Conferir toolchain
-        shell: pwsh
-        run: |
-          cmake --version
-          $vswhere = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
-          if (Test-Path $vswhere) {
-            & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          } else {
-            Write-Warning "vswhere nao encontrado nesta imagem"
-          }
+      # O JUCE e o passo mais lento e o mais sujeito a falha de rede. Com o
+      # cache, o build seguinte reaproveita o clone e o configure fica estavel.
+      - name: Cache do JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-8.0.4-windows
 
       - name: Ambiente MSVC x64
         uses: ilammy/msvc-dev-cmd@v1
@@ -40,37 +41,27 @@ jobs:
           arch: x64
 
       - name: Configure CMake (Ninja, Release)
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_UPDATES_DISCONNECTED=ON
 
-      - name: Build VST3 e Standalone
-        run: cmake --build build --target ResonanzEGuitar_VST3 ResonanzEGuitar_Standalone --parallel
+      - name: Build VST3
+        run: cmake --build build --target ResonanzEGuitar_VST3 --parallel
 
-      - name: Collect artifacts
+      - name: Empacotar VST3
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-
-          # A VST3 plug-in is a directory bundle, not a single file.
-          Get-ChildItem -Path "build" -Directory -Filter "*.vst3" -Recurse |
-            Where-Object { $_.FullName -match "_artefacts" } |
-            ForEach-Object {
-              $bundleDestination = Join-Path "dist" $_.Name
-              New-Item -ItemType Directory -Force -Path $bundleDestination | Out-Null
-              Copy-Item -Path (Join-Path $_.FullName "*") -Destination $bundleDestination -Recurse -Force
-            }
-
-          # Standalone builds are regular executable files.
-          Get-ChildItem -Path "build" -File -Filter "*.exe" -Recurse |
-            Where-Object { $_.FullName -match "_artefacts" } |
-            ForEach-Object {
-              Copy-Item -Path $_.FullName -Destination "dist" -Force
-            }
-
-          Compress-Archive -Path "dist/*" -DestinationPath "ResonanzEGuitar-Windows-x64.zip" -Force
+          $vst3Dir = "build/ResonanzEGuitar_artefacts/Release/VST3"
+          if (-not (Test-Path $vst3Dir)) { throw "Pasta do VST3 nao encontrada: $vst3Dir" }
+          $bundles = Get-ChildItem -Path $vst3Dir -Filter "*.vst3"
+          if (-not $bundles) { throw "Nenhum bundle .vst3 em $vst3Dir" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($bundle in $bundles) { Copy-Item -Recurse -Force $bundle.FullName "dist/" }
+          # O pacote leva apenas o plugin: sem Standalone e sem juceaide.exe.
+          Compress-Archive -Path "dist/*" -DestinationPath "ResonanzEGuitar-VST3-Windows-x64.zip" -Force
+          Get-ChildItem -Recurse dist | Select-Object FullName
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: ResonanzEGuitar-Windows-x64
-          path: ResonanzEGuitar-Windows-x64.zip
+          name: ResonanzEGuitar-VST3-Windows-x64
+          path: ResonanzEGuitar-VST3-Windows-x64.zip
           if-no-files-found: error
