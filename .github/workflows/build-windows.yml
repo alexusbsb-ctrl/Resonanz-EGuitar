@@ -1,73 +1,53 @@
-name: Build VST3 (Windows x64)
+name: Build Resonanz Guitar VST3 (Windows Only)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
     tags: [ "v*" ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  windows:
-    name: Windows / MSVC / VST3
-    # windows-2022 e fixo de proposito: a imagem windows-latest troca de versao
-    # do Windows com o tempo e o gerador "Visual Studio 17 2022" pode nao
-    # existir nela, o que quebra o configure. Com MSVC + Ninja o build nao
-    # depende de nenhum gerador de IDE.
+  build-windows-vst3:
+    name: Windows x64 VST3 (MSVC)
     runs-on: windows-2022
-    # Teto de tempo: se o clone do JUCE travar, o job falha com mensagem clara
-    # em vez de ficar pendurado.
-    timeout-minutes: 60
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # O JUCE e o passo mais lento e o mais sujeito a falha de rede. Com o
-      # cache, o build seguinte reaproveita o clone e o configure fica estavel.
-      - name: Cache do JUCE
-        uses: actions/cache@v4
-        with:
-          path: build/_deps
-          key: juce-8.0.4-windows
-
-      # Gerador da IDE, nao Ninja: a imagem windows-2022 traz o VS 2022 com a
-      # carga de trabalho C++ e o proprio gerador inicializa o MSVC. Com Ninja o
-      # configure depende de o ambiente do compilador estar completo naquele
-      # passo; quando ele nao estava, o CMake parava com
-      # "Missing variable is: CMAKE_C_COMPILE_OBJECT".
-      - name: Configure CMake (Visual Studio 17 2022, x64)
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DFETCHCONTENT_UPDATES_DISCONNECTED=ON
-
-      - name: Build VST3
-        run: cmake --build build --config Release --target ResonanzEGuitar_VST3 --parallel
-
-      - name: Empacotar VST3
+      - name: Configure CMake (Visual Studio 2022 x64)
         shell: pwsh
         run: |
-          $vst3Dir = "build/ResonanzEGuitar_artefacts/Release/VST3"
-          if (-not (Test-Path $vst3Dir)) { throw "Pasta do VST3 nao encontrada: $vst3Dir" }
-          $bundles = Get-ChildItem -Path $vst3Dir -Filter "*.vst3"
-          if (-not $bundles) { throw "Nenhum bundle .vst3 em $vst3Dir" }
-          # No Windows, o binario interno tem o mesmo nome-base do bundle,
-          # mas NAO recebe uma segunda extensao .vst3.
-          foreach ($bundle in $bundles) {
-            $binary = Join-Path $bundle.FullName "Contents/x86_64-win/$($bundle.BaseName)"
-            if (-not (Test-Path -Path $binary -PathType Leaf)) { throw "Binario VST3 ausente ou invalido: $binary" }
-          }
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          foreach ($bundle in $bundles) { Copy-Item -Recurse -Force $bundle.FullName "dist/" }
-          # O pacote leva apenas o plugin: sem Standalone e sem juceaide.exe.
-          Compress-Archive -Path "dist/*" -DestinationPath "ResonanzEGuitar-VST3-Windows-x64.zip" -Force
-          Get-ChildItem -Recurse dist | Select-Object FullName
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DRESONANZ_BUILD_PLUGIN=ON -DRESONANZ_BUILD_TESTS=ON
 
-      - name: Upload build
+      - name: Build VST3 and DSP Tests (Release)
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target ResonanzGuitar_VST3 ResonanzGuitar_DspTests ResonanzGuitar_ChordTests ResonanzGuitar_PresetTests --parallel
+
+      - name: Run DSP Safety & Engine Unit Tests
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure
+
+      - name: Stage VST3 Bundle
+        shell: pwsh
+        run: |
+          $vst3Path = Get-ChildItem -Path "build\ResonanzGuitar_artefacts\Release\VST3" -Filter "*.vst3" | Select-Object -First 1
+          if (-not $vst3Path) {
+            throw "VST3 bundle nao encontrado na pasta de build."
+          }
+          New-Item -ItemType Directory -Force -Path "dist\ResonanzGuitar-Windows-x64" | Out-Null
+          Copy-Item -Path $vst3Path.FullName -Destination "dist\ResonanzGuitar-Windows-x64\" -Recurse -Force
+          Copy-Item -Path "README.md" -Destination "dist\ResonanzGuitar-Windows-x64\" -Force
+          Compress-Archive -Path "dist\ResonanzGuitar-Windows-x64\*" -DestinationPath "dist\ResonanzGuitar-VST3-Windows-x64.zip" -Force
+
+      - name: Upload Windows VST3 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ResonanzEGuitar-VST3-Windows-x64
-          path: ResonanzEGuitar-VST3-Windows-x64.zip
+          name: ResonanzGuitar-VST3-Windows-x64
+          path: dist/ResonanzGuitar-VST3-Windows-x64.zip
           if-no-files-found: error
+          retention-days: 90
